@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard shell for Daily Expense Tracker">
+  <title>Dashboard - Daily Expense Tracker</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lucide-static@0.300.0/font/lucide.min.css">
+  
+  <!-- CDNs for Analytics and Report Generation -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- 1. SIDEBAR NAVIGATION -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-box">
+          <i class="lucide-wallet"></i>
+        </div>
+        <h2>Expensely</h2>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a class="nav-item active" data-tab="dashboard" id="navDashboard">
+          <i class="lucide-layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-item" data-tab="expenses" id="navExpenses">
+          <i class="lucide-receipt"></i>
+          <span>Expenses</span>
+        </a>
+        <a class="nav-item" data-tab="analytics" id="navAnalytics">
+          <i class="lucide-line-chart"></i>
+          <span>Analytics</span>
+        </a>
+        <a class="nav-item" data-tab="reports" id="navReports">
+          <i class="lucide-file-text"></i>
+          <span>Reports</span>
+        </a>
+        <a class="nav-item" data-tab="settings" id="navSettings">
+          <i class="lucide-settings"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="avatar" id="userAvatar">U</div>
+          <div class="user-info">
+            <span class="user-name" id="profileName">Username</span>
+            <span class="user-email" id="profileEmail">email@example.com</span>
+          </div>
+        </div>
+        <button class="btn-logout" id="logoutBtn">
+          <i class="lucide-log-out"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 2. MAIN APPLICATION CONTENT AREA -->
+    <div class="main-wrapper">
+      <header class="main-header">
+        <div class="mobile-menu-toggle" id="menuToggle">
+          <i class="lucide-menu"></i>
+        </div>
+        <div class="header-title">
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="header-actions">
+          <button class="btn-add" id="openAddModalBtn">
+            <i class="lucide-plus"></i>
+            <span>Add Expense</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        
+        <!-- SECTION A: DASHBOARD -->
+        <section class="content-section active" id="dashboard-section">
+          <!-- Summary Cards Grid -->
+          <div class="metrics-grid">
+            <div class="metric-card today">
+              <div class="metric-label">Today's Expenses</div>
+              <div class="metric-value"><span class="curr-symbol">$</span><span id="metricToday">0.00</span></div>
+              <div class="metric-change">Transactions recorded today</div>
+            </div>
+            <div class="metric-card weekly">
+              <div class="metric-label">Weekly Expenses</div>
+              <div class="metric-value"><span class="curr-symbol">$</span><span id="metricWeekly">0.00</span></div>
+              <div class="metric-change">Since Sunday</div>
+            </div>
+            <div class="metric-card monthly">
+              <div class="metric-label">Monthly Expenses</div>
+              <div class="metric-value"><span class="curr-symbol">$</span><span id="metricMonthly">0.00</span></div>
+              <div class="metric-change">Current Calendar Month</div>
+            </div>
+            <div class="metric-card total">
+              <div class="metric-label">Total Expenses</div>
+              <div class="metric-value"><span class="curr-symbol">$</span><span id="metricTotal">0.00</span></div>
+              <div class="metric-change">All-time tracked expenses</div>
+            </div>
+          </div>
+
+          <!-- Bottom Grid: Recent Transactions & Category Breakdown -->
+          <div class="dashboard-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Recent Transactions</h3>
+                <span class="panel-action" id="viewAllExpensesBtn">View All</span>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Category</th>
+                      <th>Description</th>
+                      <th>Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentTransactionsTable">
+                    <!-- Loaded dynamically via JavaScript -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Category Share</h3>
+              </div>
+              <div id="categorySummaryList">
+                <!-- Loaded dynamically via JavaScript -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION B: EXPENSE CRUD LIST -->
+        <section class="content-section" id="expenses-section">
+          <div class="controls-bar">
+            <div class="search-box">
+              <input type="text" id="expenseSearch" placeholder="Search by description...">
+            </div>
+            
+            <div class="filter-group">
+              <select id="expenseCategoryFilter">
+                <option value="">All Categories</option>
+                <!-- Categories loaded dynamically -->
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <input type="date" id="expenseStartDate" placeholder="Start Date">
+            </div>
+
+            <div class="filter-group">
+              <input type="date" id="expenseEndDate" placeholder="End Date">
+            </div>
+
+            <div class="filter-group">
+              <select id="expenseSortBy">
+                <option value="date">Sort by Date</option>
+                <option value="amount">Sort by Amount</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <select id="expenseSortOrder">
+                <option value="desc">Descending</option>
+                <option value="asc">Ascending</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="expensesTable">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expensesTableBody">
+                <!-- Loaded dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- SECTION C: ANALYTICS & CHARTS -->
+        <section class="content-section" id="analytics-section">
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>Monthly Trend (Last 6 Months)</h3>
+              <div class="chart-container">
+                <canvas id="monthlyTrendChart"></canvas>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <h3>Category Breakdown</h3>
+              <div class="chart-container">
+                <canvas id="categoryShareChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Spending Statistics Highlights</h3>
+            </div>
+            <div class="stats-cards-grid">
+              <div class="stat-item">
+                <div class="metric-label">Highest Transaction</div>
+                <div class="stat-num"><span class="curr-symbol">$</span><span id="statHighest">0.00</span></div>
+              </div>
+              <div class="stat-item">
+                <div class="metric-label">Average Transaction Size</div>
+                <div class="stat-num"><span class="curr-symbol">$</span><span id="statAverage">0.00</span></div>
+              </div>
+              <div class="stat-item">
+                <div class="metric-label">Transaction Volume</div>
+                <div class="stat-num"><span id="statVolume">0</span> records</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION D: REPORTS EXPORTS -->
+        <section class="content-section" id="reports-section">
+          <div class="report-panel">
+            <div class="report-option-card">
+              <div class="report-icon">
+                <i class="lucide-file-spreadsheet"></i>
+              </div>
+              <div class="report-title">Export CSV Spreadsheet</div>
+              <div class="report-desc">
+                Download a fully structured, standard CSV spreadsheet containing your entire transaction history. This is suitable for import into Microsoft Excel or Google Sheets.
+              </div>
+              <button class="btn-report csv" id="exportCsvBtn">
+                <i class="lucide-download"></i>
+                <span>Download CSV File</span>
+              </button>
+            </div>
+
+            <div class="report-option-card">
+              <div class="report-icon">
+                <i class="lucide-file-text"></i>
+              </div>
+              <div class="report-title">Export PDF Report</div>
+              <div class="report-desc">
+                Generate a beautifully typeset PDF summary report of your spending. Includes metadata details, user parameters, and a formatted ledger of recent expenses.
+              </div>
+              <button class="btn-report" id="exportPdfBtn">
+                <i class="lucide-file-down"></i>
+                <span>Generate PDF Report</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION E: SETTINGS & REMINDERS -->
+        <section class="content-section" id="settings-section">
+          <div class="settings-container">
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-title">Hourly Reminder Alarm</div>
+                <div class="setting-desc">Play a watch beep alarm at selected intervals to remind you to log your expenses.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="reminderToggle">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-title">Reminder Interval</div>
+                <div class="setting-desc">Choose the recurrence rate of the background browser alarm.</div>
+              </div>
+              <select id="reminderInterval" class="select-setting">
+                <option value="1">1 Hour (Standard)</option>
+                <option value="2">2 Hours</option>
+                <option value="6">6 Hours</option>
+                <option value="24">24 Hours</option>
+                <option value="0.00277">10 Seconds (Presentation Test Mode)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-title">Alarm Sound Profile</div>
+                <div class="setting-desc">Choose the notification tone profile synthesized by Web Audio.</div>
+              </div>
+              <select id="alarmSound" class="select-setting">
+                <option value="digital_watch">Digital Watch Beep</option>
+                <option value="analog_bell">Analog Bell Ring</option>
+                <option value="synthesizer_alarm">Retro Synth Alarm</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-title">Currency Configuration</div>
+                <div class="setting-desc">Set the default currency symbol used in table views and summaries.</div>
+              </div>
+              <select id="currencyConfig" class="select-setting">
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="INR">INR (₹)</option>
+                <option value="JPY">JPY (¥)</option>
+                <option value="CAD">CAD (C$)</option>
+                <option value="AUD">AUD (A$)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <div class="setting-title">Test Notification Audio</div>
+                <div class="setting-desc">Play a trial beep immediately to ensure the Web Audio system is allowed by the browser.</div>
+              </div>
+              <button class="btn-test-alarm" id="testAlarmBtn">
+                <i class="lucide-volume-2"></i>
+                <span>Test Sound</span>
+              </button>
+            </div>
+            
+            <div class="setting-row" style="border: none; padding-top: 30px;">
+              <button class="btn-primary" id="saveSettingsBtn" style="width: auto; padding: 12px 30px;">
+                <span>Save Configuration</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+     11. DIALOG MODALS (ADD / EDIT EXPENSES)
+     ========================================================================== -->
+  <!-- MODAL 1: ADD EXPENSE -->
+  <div class="modal-overlay" id="addExpenseModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Add Expense Transaction</h3>
+        <button class="btn-close-modal closeModal">&times;</button>
+      </div>
+      <form id="addExpenseForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="addCategory" class="form-label">Category</label>
+            <select id="addCategory" name="categoryId" class="form-control" required>
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="addAmount" class="form-label">Amount</label>
+            <input type="number" step="0.01" min="0.01" id="addAmount" name="amount" class="form-control" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label for="addDate" class="form-label">Date</label>
+            <input type="date" id="addDate" name="expenseDate" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="addDescription" class="form-label">Description (Optional)</label>
+            <textarea id="addDescription" name="description" class="form-control" rows="3" placeholder="e.g. Walmart groceries"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel closeModal">Cancel</button>
+          <button type="submit" class="btn-submit">Add Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EDIT EXPENSE -->
+  <div class="modal-overlay" id="editExpenseModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Modify Expense Transaction</h3>
+        <button class="btn-close-modal closeModal">&times;</button>
+      </div>
+      <form id="editExpenseForm">
+        <input type="hidden" id="editExpenseId" name="id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="editCategory" class="form-label">Category</label>
+            <select id="editCategory" name="categoryId" class="form-control" required>
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editAmount" class="form-label">Amount</label>
+            <input type="number" step="0.01" min="0.01" id="editAmount" name="amount" class="form-control" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label for="editDate" class="form-label">Date</label>
+            <input type="date" id="editDate" name="expenseDate" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="editDescription" class="form-label">Description (Optional)</label>
+            <textarea id="editDescription" name="description" class="form-control" rows="3" placeholder="e.g. Lunch with client"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel closeModal">Cancel</button>
+          <button type="submit" class="btn-submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Central Client scripts -->
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/alarm.js"></script>
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>

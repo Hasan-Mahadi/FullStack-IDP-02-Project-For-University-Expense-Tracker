@@ -1,0 +1,21 @@
+{
+  "name": "daily-expense-tracker-backend",
+  "version": "1.0.0",
+  "description": "Production-quality framework-free Node.js backend for Daily Expense Tracker",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "expense-tracker",
+    "oracle-db",
+    "native-node",
+    "no-express"
+  ],
+  "author": "Antigravity",
+  "license": "ISC",
+  "dependencies": {
+    "oracledb": "^6.5.0"
+  }
+}
